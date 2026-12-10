@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinguaPro v6.1 — Supabase + Polisemia + Juego</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+:root{
+  --p:#6c5ce7;--p2:#5a4bd1;--ok:#00b894;--err:#e17055;--av:#fdcb6e;--inf:#74b9ff;
+  --bg:#f0f2f8;--card:#fff;--tx:#2d3436;--mu:#636e72;--bd:#e0e3eb;
+  --sh:0 4px 20px rgba(0,0,0,.08);
+}
+body{background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column}
+.oculto{display:none!important}
+.barra{background:var(--p);color:#fff;padding:.85rem 1.1rem;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.15);position:sticky;top:0;z-index:100;gap:.5rem}
+.barra h1{font-size:1.05rem;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:.35rem}
+.barra .stats{display:flex;gap:.4rem;font-size:.76rem;font-weight:600;flex-wrap:wrap;justify-content:flex-end}
+.barra .stats span{background:rgba(255,255,255,.2);padding:.22rem .5rem;border-radius:20px}
+.btn-volver{background:rgba(255,255,255,.2);border:none;color:#fff;padding:.35rem .65rem;border-radius:8px;cursor:pointer;font-weight:600;font-size:.8rem}
+.btn-volver:hover{background:rgba(255,255,255,.35)}
+main{flex:1;max-width:960px;margin:0 auto;padding:1.3rem;width:100%}
+.titulo{font-size:1.3rem;margin-bottom:.3rem}
+.sub{color:var(--mu);margin-bottom:1rem;font-size:.88rem;line-height:1.4}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:1.2rem}
+.btn-menu{background:var(--card);border:2px solid var(--bd);border-radius:14px;padding:1rem;text-align:left;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:.2rem}
+.btn-menu:hover{border-color:var(--p);transform:translateY(-2px);box-shadow:var(--sh)}
+.btn-menu .ic{font-size:1.45rem}
+.btn-menu .ti{font-weight:700;font-size:.9rem}
+.btn-menu .de{font-size:.72rem;color:var(--mu)}
+.hero{background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;border-radius:16px;padding:1.25rem;margin-bottom:1.2rem;box-shadow:var(--sh)}
+.hero h2{font-size:1.2rem;margin-bottom:.25rem}
+.hero p{opacity:.92;font-size:.86rem;margin-bottom:.85rem}
+.hero .btns{display:flex;gap:.45rem;flex-wrap:wrap}
+.hero .btn{background:rgba(255,255,255,.22);margin-top:0;border:1px solid rgba(255,255,255,.35);padding:.6rem 1rem;font-size:.85rem}
+.hero .btn:hover{background:rgba(255,255,255,.38)}
+.lista{display:flex;flex-direction:column;gap:.65rem}
+.item-lec{background:var(--card);border-radius:12px;padding:.85rem 1rem;box-shadow:var(--sh);display:flex;align-items:center;gap:.85rem;cursor:pointer;transition:.15s;border-left:5px solid var(--bd)}
+.item-lec:hover{transform:translateX(3px);border-left-color:var(--p)}
+.item-lec.done{border-left-color:var(--ok)}
+.item-lec.lock{opacity:.5;cursor:not-allowed}
+.item-lec .num{width:34px;height:34px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--p);flex-shrink:0;font-size:.88rem}
+.item-lec.done .num{background:var(--ok);color:#fff}
+.item-lec .info{flex:1}
+.item-lec .info h4{font-size:.92rem}
+.item-lec .info p{font-size:.74rem;color:var(--mu)}
+.badge{font-size:.68rem;font-weight:700;padding:.18rem .5rem;border-radius:20px}
+.badge.ok{background:#d4f5e9;color:var(--ok)}
+.badge.lock{background:#eee;color:#999}
+.tarjeta{background:var(--card);border-radius:18px;padding:1.6rem;box-shadow:var(--sh);min-height:300px;display:flex;flex-direction:column}
+.prog{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem;font-size:.78rem;color:var(--mu);font-weight:600;gap:.6rem}
+.barra-p{height:5px;background:var(--bd);border-radius:10px;margin-top:.45rem;overflow:hidden}
+.barra-p>div{height:100%;background:var(--ok);border-radius:10px;transition:width .35s}
+.prog .barra-p{flex:1;margin:0}
+.preg{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.7rem}
+.preg .eti{font-size:.74rem;text-transform:uppercase;letter-spacing:1px;color:var(--p);font-weight:700}
+.preg .pal{font-size:1.9rem;font-weight:700;line-height:1.2}
+.preg .ora{font-size:.9rem;color:var(--mu);font-style:italic}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-top:1.1rem;width:100%}
+.op{background:var(--bg);border:2px solid var(--bd);border-radius:11px;padding:.8rem;font-size:.9rem;cursor:pointer;transition:.15s;font-weight:500;text-align:left}
+.op:hover:not(:disabled){border-color:var(--p);background:#efeaff}
+.op.ok{background:#d4f5e9;border-color:var(--ok);color:#007a5e}
+.op.mal{background:#fde8e2;border-color:var(--err);color:#b03a1f}
+.op:disabled{cursor:default}
+.inp{width:100%;padding:.85rem;font-size:1.08rem;border:2px solid var(--bd);border-radius:11px;margin-top:.8rem;text-align:center}
+.inp:focus{outline:none;border-color:var(--p)}
+.btn{background:var(--p);color:#fff;border:none;padding:.75rem 1.4rem;border-radius:11px;font-size:.92rem;font-weight:700;cursor:pointer;transition:.2s;margin-top:.65rem}
+.btn:hover{background:var(--p2)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-sec{background:var(--bg);color:var(--tx)}
+.btn-sec:hover{background:var(--bd)}
+.btn-err{background:var(--err)}
+.btn-inf{background:var(--inf)}
+.btn-ok{background:var(--ok)}
+.btn-av{background:var(--av);color:#5c4a00}
+.cal{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:.85rem}
+.bc{padding:.7rem .3rem;border-radius:10px;border:2px solid var(--bd);background:var(--card);cursor:pointer;font-weight:700;font-size:.74rem;display:flex;flex-direction:column;align-items:center;gap:.12rem;transition:.15s}
+.bc:hover{transform:translateY(-2px)}
+.bc.q1{border-color:#e17055}.bc.q2{border-color:#fdcb6e}.bc.q3{border-color:#74b9ff}.bc.q4{border-color:#00b894}
+.resumen{text-align:center;padding:1.2rem}
+.resumen .ic{font-size:3.1rem;margin-bottom:.6rem}
+.resumen h2{font-size:1.35rem}
+.resumen .pct{font-size:2.5rem;font-weight:800;color:var(--p);margin:.6rem 0}
+.fg{margin-bottom:.85rem}
+.fg label{display:block;font-weight:700;font-size:.8rem;margin-bottom:.28rem;color:var(--mu)}
+.fg input,.fg select,.fg textarea{width:100%;padding:.7rem;border:2px solid var(--bd);border-radius:10px;font-size:.9rem;font-family:inherit}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--p)}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+.lista-v{display:flex;flex-direction:column;gap:.4rem;margin-top:.8rem}
+.iv{background:var(--card);border-radius:10px;padding:.7rem .85rem;box-shadow:0 1px 4px rgba(0,0,0,.05);display:flex;justify-content:space-between;align-items:center;gap:.6rem;font-size:.85rem;flex-wrap:wrap}
+.iv .par{display:flex;gap:.3rem;align-items:baseline;flex-wrap:wrap;flex:1}
+.iv .es{font-weight:600}
+.bm{background:none;border:none;cursor:pointer;font-size:.9rem;padding:.12rem}
+.vacio{text-align:center;padding:1.6rem;color:var(--mu);font-size:.88rem}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.65rem;margin:1rem 0}
+.sc{background:var(--card);border-radius:11px;padding:.85rem;box-shadow:var(--sh);text-align:center}
+.sc .n{font-size:1.55rem;font-weight:800;color:var(--p)}
+.sc .l{font-size:.7rem;color:var(--mu);margin-top:.12rem}
+.exp{background:#f8f9ff;border-left:4px solid var(--p);border-radius:8px;padding:.85rem;margin-top:.85rem;font-size:.85rem;line-height:1.5;text-align:left}
+footer{text-align:center;padding:1rem;color:var(--mu);font-size:.74rem}
+.toast{position:fixed;bottom:1.3rem;left:50%;transform:translateX(-50%);background:#2d3436;color:#fff;padding:.7rem 1.2rem;border-radius:10px;font-size:.84rem;z-index:1000;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
+.toast.v{opacity:1}
+.toast.ok{background:var(--ok)}
+.toast.err{background:var(--err)}
+.toast.info{background:var(--inf)}
+.badge-i{display:inline-block;padding:.1rem .35rem;border-radius:5px;font-size:.66rem;font-weight:700;margin-right:.15rem}
+.hint{background:#fff8e6;border:1px solid #fde68a;border-radius:10px;padding:.7rem .9rem;font-size:.82rem;color:#92400e;margin-bottom:.85rem;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.9rem}
+.chip{padding:.4rem .75rem;border-radius:20px;border:2px solid var(--bd);background:var(--card);cursor:pointer;font-size:.78rem;font-weight:600;transition:.15s}
+.chip:hover,.chip.on{border-color:var(--p);background:#efeaff;color:var(--p)}
+.chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+.cat-tag{display:inline-flex;align-items:center;gap:.25rem;background:#efeaff;color:var(--p);padding:.2rem .55rem;border-radius:8px;font-size:.72rem;font-weight:700}
+.poli-tag{display:inline-block;background:#fef3c7;color:#b45309;padding:.15rem .5rem;border-radius:6px;font-size:.7rem;font-weight:700;margin-left:.3rem}
+.def-tag{display:inline-block;background:#e3f0ff;color:#1a56db;padding:.15rem .5rem;border-radius:6px;font-size:.7rem;font-weight:700}
+.mio-tag{display:inline-block;background:#fef3c7;color:#b45309;padding:.15rem .5rem;border-radius:6px;font-size:.7rem;font-weight:700}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;margin-right:.35rem}
+@keyframes sp{to{transform:rotate(360deg)}}
+.login-box{max-width:440px;margin:2rem auto;background:var(--card);border-radius:16px;padding:1.8rem;box-shadow:var(--sh)}
+.login-box h2{font-size:1.3rem;margin-bottom:.4rem;text-align:center}
+.login-box p{color:var(--mu);font-size:.86rem;margin-bottom:1.2rem;text-align:center;line-height:1.5}
+.config-alert{background:#fde8e2;border:1px solid #f5b7a3;border-radius:10px;padding:1rem;font-size:.85rem;color:#7a2a12;margin-bottom:1rem;line-height:1.55}
+.config-alert code{background:rgba(0,0,0,.08);padding:.1rem .35rem;border-radius:4px;font-family:monospace;font-size:.82rem}
+.config-alert.info{background:#e3f0ff;border-color:#93c5fd;color:#1e40af}
+.juego-box{background:linear-gradient(135deg,#fdcb6e,#e17055);color:#fff;border-radius:16px;padding:1.3rem;margin-bottom:1.1rem;box-shadow:var(--sh)}
+.juego-box h2{font-size:1.15rem;margin-bottom:.25rem}
+.juego-box p{font-size:.85rem;opacity:.95}
+.diag{background:#fff;border:2px dashed var(--err);border-radius:12px;padding:1rem;margin:1rem 0;font-size:.82rem;line-height:1.6;color:#7a2a12}
+.diag strong{color:#c0392b}
+.diag code{background:#fde8e2;padding:.1rem .3rem;border-radius:4px;font-family:monospace}
+@media(max-width:560px){
+  .ops{grid-template-columns:1fr}
+  .preg .pal{font-size:1.5rem}
+  .menu-grid{grid-template-columns:1fr}
+  .cal{grid-template-columns:repeat(2,1fr)}
+  .fila{grid-template-columns:1fr}
+  .barra .stats{display:none}
+}
+</style>
+</head>
+<body>
+<div class="barra">
+  <button class="btn-volver oculto" id="btnVolver" onclick="volver()">← Volver</button>
+  <h1 onclick="irA('menu')">🌍 LinguaPro</h1>
+  <div class="stats">
+    <span id="sRacha">🔥 0</span>
+    <span id="sXP">⭐ 0</span>
+    <span id="sRep">📅 0</span>
+    <span id="sUser" style="cursor:pointer" onclick="cerrarSesion()">🔒</span>
+  </div>
+</div>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+<footer>Supabase · SM-2 · Polisemia · Juego · Lenguas romances</footer>
+
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN — REEMPLAZA CON TUS DATOS
+   ============================================================ */
+const SUPABASE_URL = "https://jzromahsdouayymywewi.supabase.co";
+// ⚠️ PEGA AQUÍ LA CLAVE ANON COMPLETA (empieza por eyJ, tiene 3 partes con puntos)
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp6cm9tYWhzZG91YXl5bXl3ZXdpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NjYzMzQsImV4cCI6MjExMjQ0MjMzNH0.QBCsISMSDeYZBH0tje-TkoF82J6xsNClAYQO4BCcoDw";
+
+/* Diagnóstico de configuración */
+const CONFIG_ISSUES = [];
+if(!SUPABASE_URL || SUPABASE_URL.includes("TU-PROYECTO")) CONFIG_ISSUES.push("SUPABASE_URL no configurada");
+if(!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.length < 100 || !SUPABASE_ANON_KEY.startsWith("eyJ")) CONFIG_ISSUES.push("SUPABASE_ANON_KEY incompleta o inválida (debe empezar por eyJ y tener ~250 caracteres)");
+if(SUPABASE_ANON_KEY.split(".").length !== 3) CONFIG_ISSUES.push("La clave anon debe tener 3 partes separadas por puntos");
+
+const CONFIG_OK = CONFIG_ISSUES.length === 0;
+
+let supabase = null;
+let sdkError = null;
+try{
+  if(CONFIG_OK && window.supabase && window.supabase.createClient){
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    console.log("[LinguaPro] Supabase inicializado correctamente:", SUPABASE_URL);
+  } else if(!window.supabase){
+    sdkError = "El SDK de Supabase no cargó. Comprueba tu conexión a internet y que no estés bloqueando el CDN.";
+  }
+}catch(e){
+  sdkError = "Error al crear el cliente: " + e.message;
+  console.error("[LinguaPro]", e);
+}
+
+/* ============================================================
+   IDIOMAS (incluye lenguas romances)
+   ============================================================ */
+const IDIOMAS = {
+  ingles:    { nombre:"Inglés",    bandera:"🇬🇧", mm:"en", romance:false },
+  portugues: { nombre:"Portugués", bandera:"🇵🇹", mm:"pt", romance:true },
+  italiano:  { nombre:"Italiano",  bandera:"🇮🇹", mm:"it", romance:true },
+  frances:   { nombre:"Francés",   bandera:"🇫🇷", mm:"fr", romance:true },
+  aleman:    { nombre:"Alemán",    bandera:"🇩🇪", mm:"de", romance:false },
+  rumano:    { nombre:"Rumano",    bandera:"🇷🇴", mm:"ro", romance:true },
+  catalan:   { nombre:"Catalán",   bandera:"🏴", mm:"ca", romance:true },
+  gallego:   { nombre:"Gallego",   bandera:"🏴", mm:"gl", romance:true }
+};
+
+const CATEGORIAS = {
+  saludos:  { nombre:"Saludos y expresiones", emoji:"👋" },
+  numeros:  { nombre:"Números y colores", emoji:"🔢" },
+  familia:  { nombre:"Familia y personas", emoji:"👨‍👩‍👧" },
+  casa:     { nombre:"Casa y muebles", emoji:"🏠" },
+  comida:   { nombre:"Comida y bebida", emoji:"🍳" },
+  cuerpo:   { nombre:"Cuerpo y salud", emoji:"🧍" },
+  ropa:     { nombre:"Ropa", emoji:"👕" },
+  trabajo:  { nombre:"Trabajo y estudio", emoji:"💼" },
+  viajes:   { nombre:"Viajes y ciudad", emoji:"✈️" },
+  tiempo:   { nombre:"Tiempo y clima", emoji:"🌤️" },
+  verbos:   { nombre:"Verbos", emoji:"⚡" },
+  emociones:{ nombre:"Emociones", emoji:"😊" },
+  polisemia:{ nombre:"Palabras con varios significados", emoji:"🔀" },
+  personal: { nombre:"Mi vocabulario", emoji:"📝" }
+};
+
+/* ============================================================
+   ESTADO LOCAL
+   ============================================================ */
+const SK_LOCAL = "linguapro_v61_local";
+let local = cargarLocal();
+let usuario = null;
+let vista = "menu", datos = null, sesion = null;
+let vocabCache = [], traduccionesCache = {}, srsCache = {};
+
+function iniLocal(){ return { xp:0, racha:0, ultimo:null, hist:{} }; }
+function cargarLocal(){
+  try{ const g=JSON.parse(localStorage.getItem(SK_LOCAL)); if(g&&typeof g==="object") return Object.assign(iniLocal(),g); }catch(e){}
+  return iniLocal();
+}
+function guardarLocal(){ try{ localStorage.setItem(SK_LOCAL, JSON.stringify(local)); }catch(e){} actStats(); }
+function actStats(){
+  const sx=document.getElementById("sXP"), sr=document.getElementById("sRacha"), sp=document.getElementById("sRep"), su=document.getElementById("sUser");
+  if(sx) sx.textContent="⭐ "+local.xp;
+  if(sr) sr.textContent="🔥 "+local.racha;
+  if(sp) sp.textContent="📅 "+contarPendientes();
+  if(su) su.textContent = usuario ? "👤" : "🔒";
+}
+function hoy(){ return new Date().toISOString().slice(0,10); }
+function sumD(n){ return new Date(Date.now()+n*864e5); }
+
+/* ============================================================
+   AUTENTICACIÓN
+   ============================================================ */
+async function iniciarSesion(email, password){
+  if(!supabase) return toast("Supabase no está configurado correctamente","err");
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if(error) return toast("Error: "+error.message,"err");
+  usuario = data.user;
+  await cargarDatos();
+  toast("Sesión iniciada","ok");
+  irA("menu");
+}
+async function registrarse(email, password){
+  if(!supabase) return toast("Supabase no está configurado","err");
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if(error) return toast("Error: "+error.message,"err");
+  toast("Cuenta creada. Inicia sesión.","ok");
+  if(data.session){ usuario = data.user; await cargarDatos(); irA("menu"); }
+}
+async function cerrarSesion(){
+  if(!supabase) return;
+  await supabase.auth.signOut();
+  usuario = null; vocabCache=[]; traduccionesCache={}; srsCache={};
+  toast("Sesión cerrada","info");
+  irA("login");
+}
+async function recuperarSesion(){
+  if(!supabase){ irA("login"); return; }
+  try{
+    const { data } = await supabase.auth.getSession();
+    if(data.session){ usuario = data.session.user; await cargarDatos(); irA("menu"); }
+    else irA("login");
+  }catch(e){ console.error(e); irA("login"); }
+}
+
+/* ============================================================
+   CARGA DE DATOS
+   ============================================================ */
+async function cargarDatos(){
+  if(!supabase || !usuario) return;
+  try{
+    const { data: vocab, error: e1 } = await supabase
+      .from("vocabulario")
+      .select("*")
+      .or(`user_id.is.null,user_id.eq.${usuario.id}`)
+      .order("created_at", { ascending:false });
+    if(e1) throw e1;
+    vocabCache = vocab || [];
+
+    if(vocabCache.length){
+      const ids = vocabCache.map(v=>v.id);
+      const { data: trans, error: e2 } = await supabase
+        .from("traducciones")
+        .select("*")
+        .in("vocabulario_id", ids);
+      if(e2) throw e2;
+      traduccionesCache = {};
+      (trans||[]).forEach(t=>{
+        if(!traduccionesCache[t.vocabulario_id]) traduccionesCache[t.vocabulario_id] = {};
+        traduccionesCache[t.vocabulario_id][t.idioma_id] = t;
+      });
+    }
+
+    const { data: srs, error: e3 } = await supabase
+      .from("repaso_srs")
+      .select("*")
+      .eq("user_id", usuario.id);
+    if(e3) throw e3;
+    srsCache = {};
+    (srs||[]).forEach(s=>{ srsCache[s.vocabulario_id] = s; });
+
+    actStats();
+  }catch(e){
+    console.error("[LinguaPro] cargarDatos:", e);
+    toast("Error cargando datos: "+e.message,"err");
+  }
+}
+
+/* ============================================================
+   SRS
+   ============================================================ */
+function contarPendientes(){
+  if(!vocabCache.length) return 0;
+  const h = hoy();
+  let n = 0;
+  vocabCache.forEach(v=>{
+    const s = srsCache[v.id];
+    if(!s || s.proximo_repaso <= h) n++;
+  });
+  return n;
+}
+function pendientesHoy(filtroOrigen){
+  const h = hoy();
+  return vocabCache.filter(v=>{
+    if(filtroOrigen === "default" && v.user_id !== null) return false;
+    if(filtroOrigen === "mio" && v.user_id === null) return false;
+    const s = srsCache[v.id];
+    return !s || s.proximo_repaso <= h;
+  });
+}
+async function actualizarSRS(vocabId, calidad){
+  let s = srsCache[vocabId];
+  if(!s){
+    s = { user_id:usuario.id, vocabulario_id:vocabId, intervalo:0, facilidad:2.5, repeticiones:0, proximo_repaso:hoy() };
+  }
+  const q = calidad;
+  if(q < 2){
+    s.repeticiones = 0; s.intervalo = 1;
+    s.facilidad = Math.max(1.3, parseFloat(s.facilidad) - 0.2);
+  } else {
+    s.repeticiones += 1;
+    if(s.repeticiones === 1) s.intervalo = 1;
+    else if(s.repeticiones === 2) s.intervalo = 6;
+    else s.intervalo = Math.round(s.intervalo * parseFloat(s.facilidad));
+    s.facilidad = Math.max(1.3, parseFloat(s.facilidad) + (0.1 - (3-q)*(0.08+(3-q)*0.02)));
+    if(q === 3) s.facilidad = Math.min(3.0, parseFloat(s.facilidad) + 0.1);
+  }
+  s.proximo_repaso = sumD(s.intervalo).toISOString().slice(0,10);
+  s.ultima_vez = new Date().toISOString();
+
+  const { error } = await supabase.from("repaso_srs").upsert(s, { onConflict:"user_id,vocabulario_id" });
+  if(error){ console.error(error); return; }
+  srsCache[vocabId] = s;
+
+  local.xp += q >= 2 ? 10 : 2;
+  local.hist[hoy()] = (local.hist[hoy()]||0) + 1;
+  if(local.ultimo !== hoy()){
+    const ayer = sumD(-1).toISOString().slice(0,10);
+    local.racha = (local.ultimo === ayer) ? local.racha + 1 : 1;
+    local.ultimo = hoy();
+  }
+  guardarLocal();
+}
+
+/* ============================================================
+   TRADUCCIÓN
+   ============================================================ */
+async function traducir(texto, de, a){
+  try{
+    const u=`https://api.mymemory.translated.net/get?q=${encodeURIComponent(texto)}&langpair=${de}|${a}`;
+    const r=await fetch(u); const j=await r.json();
+    if(j.responseStatus===200&&j.responseData?.translatedText){
+      const t=j.responseData.translatedText;
+      if(!/QUERY LENGTH|INVALID|ERROR/i.test(t)) return t;
+    }
+  }catch(e){}
+  try{
+    const u=`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${de}&tl=${a}&dt=t&q=${encodeURIComponent(texto)}`;
+    const r=await fetch(u); const j=await r.json();
+    if(Array.isArray(j)&&j[0]) return j[0].map(x=>x[0]).join("");
+  }catch(e){}
+  return null;
+}
+async function traducirTodos(texto){
+  const res={};
+  await Promise.all(Object.keys(IDIOMAS).map(async id=>{ res[id]=await traducir(texto,"es",IDIOMAS[id].mm); }));
+  return res;
+}
+
+/* ============================================================
+   AÑADIR PALABRA
+   ============================================================ */
+async function verificarDuplicado(palabra){
+  if(!supabase || !usuario) return null;
+  const { data, error } = await supabase
+    .from("vocabulario")
+    .select("id, palabra, user_id")
+    .eq("palabra", palabra)
+    .or(`user_id.is.null,user_id.eq.${usuario.id}`)
+    .maybeSingle();
+  if(error){ console.error(error); return null; }
+  return data;
+}
+async function guardarPalabraNueva(palabra, categoria, traducciones, esPolisemica, notas){
+  if(!supabase || !usuario) return toast("Inicia sesión","err");
+  const existe = await verificarDuplicado(palabra);
+  if(existe){
+    const origen = existe.user_id ? "tuya" : "por defecto";
+    toast(`"${palabra}" ya está en el diccionario (${origen})`,"info");
+    return false;
+  }
+  const { data: nuevo, error: e1 } = await supabase
+    .from("vocabulario")
+    .insert({ palabra, categoria, user_id:usuario.id, es_polisemica:esPolisemica||false, notas:notas||null })
+    .select().single();
+  if(e1){ toast("Error: "+e1.message,"err"); return false; }
+  const arr = Object.entries(traducciones)
+    .filter(([k,v])=>v && v.trim())
+    .map(([idiomaId, texto])=>({ vocabulario_id:nuevo.id, idioma_id:idiomaId, traduccion:texto.trim() }));
+  if(arr.length){
+    const { error: e2 } = await supabase.from("traducciones").insert(arr);
+    if(e2) toast("Error traducciones: "+e2.message,"err");
+  }
+  await actualizarSRS(nuevo.id, 2);
+  toast("Palabra añadida ✅","ok");
+  await cargarDatos();
+  return true;
+}
+
+/* ============================================================
+   UI BASE
+   ============================================================ */
+const app=document.getElementById("app"), btnV=document.getElementById("btnVolver");
+let tt=null;
+function toast(m,t){
+  const e=document.getElementById("toast");
+  e.textContent=m; e.className="toast v"+(t?" "+t:"");
+  clearTimeout(tt); tt=setTimeout(()=>e.className="toast",3000);
+}
+function irA(v,d){
+  vista=v; datos=d; app.innerHTML=""; btnV.classList.add("oculto"); actStats();
+  if(v==="login") login();
+  else if(v==="menu") menu();
+  else if(v==="vocab") vocab();
+  else if(v==="anadir") anadir();
+  else if(v==="repaso") startRep(d);
+  else if(v==="juego") juego();
+  else if(v==="stats") stats();
+  else if(v==="poli") polisemia();
+}
+function volver(){
+  if(sesion){ if(confirm("¿Salir de la sesión?")){ sesion=null; irA("menu"); } return; }
+  irA("menu");
+}
+
+/* ---- LOGIN con diagnóstico ---- */
+function login(){
+  let diag = "";
+  if(!CONFIG_OK){
+    diag = `<div class="diag"><strong>⚠️ Configuración incompleta</strong><br>${CONFIG_ISSUES.map(i=>`• ${i}`).join("<br>")}<br><br>
+      Abre el archivo HTML y edita <code>SUPABASE_ANON_KEY</code> con la clave completa de <strong>Settings → API → anon public</strong>. Debe empezar por <code>eyJ</code> y contener dos puntos (3 partes).</div>`;
+  }
+  if(sdkError){
+    diag += `<div class="diag"><strong>⚠️ SDK no cargado</strong><br>${sdkError}</div>`;
+  }
+  app.innerHTML = `
+    <div class="login-box">
+      <h2>🔐 Iniciar sesión</h2>
+      <p>Accede a tu vocabulario sincronizado en Supabase.</p>
+      ${diag}
+      <div class="fg"><label>Email</label><input id="lEmail" type="email" placeholder="tu@email.com" autocomplete="email"></div>
+      <div class="fg"><label>Contraseña</label><input id="lPass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+      <button class="btn" style="width:100%" onclick="doLogin()" ${!CONFIG_OK?"disabled":""}>Entrar</button>
+      <button class="btn btn-sec" style="width:100%;margin-top:.4rem" onclick="doRegistro()" ${!CONFIG_OK?"disabled":""}>Crear cuenta nueva</button>
+      <div class="hint" style="margin-top:1rem;font-size:.78rem">
+        <strong>🔧 Diagnóstico rápido:</strong> abre la consola (F12) para ver si Supabase se inicializó.
+        URL actual: <code>${SUPABASE_URL}</code>
+      </div>
+    </div>`;
+}
+async function doLogin(){
+  const e = document.getElementById("lEmail").value.trim();
+  const p = document.getElementById("lPass").value;
+  if(!e||!p) return toast("Rellena email y contraseña","err");
+  await iniciarSesion(e,p);
+}
+async function doRegistro(){
+  const e = document.getElementById("lEmail").value.trim();
+  const p = document.getElementById("lPass").value;
+  if(!e||!p) return toast("Rellena email y contraseña","err");
+  if(p.length<6) return toast("Contraseña mínimo 6 caracteres","err");
+  await registrarse(e,p);
+}
+
+/* ---- MENÚ ---- */
+function menu(){
+  if(!usuario){ irA("login"); return; }
+  const pend = contarPendientes();
+  const def = vocabCache.filter(v=>v.user_id===null).length;
+  const mio = vocabCache.filter(v=>v.user_id!==null).length;
+  app.innerHTML = `
+    <div class="hero">
+      <h2>🌍 LinguaPro</h2>
+      <p>${vocabCache.length} palabras · ${def} por defecto · ${mio} tuyas · ${pend} repasos pendientes</p>
+      <div class="btns">
+        <button class="btn" onclick="irA('repaso')">🎯 Repasar (${pend})</button>
+        <button class="btn" onclick="irA('juego')">🎮 Juego</button>
+        <button class="btn" onclick="irA('anadir')">➕ Añadir</button>
+      </div>
+    </div>
+    <div class="menu-grid">
+      <button class="btn-menu" onclick="irA('vocab')"><span class="ic">📚</span><span class="ti">Mi vocabulario</span><span class="de">${vocabCache.length} palabras</span></button>
+      <button class="btn-menu" onclick="irA('anadir')"><span class="ic">➕</span><span class="ti">Añadir palabra</span><span class="de">Con autotraducción + polisemia</span></button>
+      <button class="btn-menu" onclick="irA('repaso')"><span class="ic">🎯</span><span class="ti">Repaso del día</span><span class="de">${pend} pendientes</span></button>
+      <button class="btn-menu" onclick="irA('juego')"><span class="ic">🎮</span><span class="ti">Juego: acierta la traducción</span><span class="de">Solo palabras por defecto</span></button>
+      <button class="btn-menu" onclick="irA('poli')"><span class="ic">🔀</span><span class="ti">Polisemia</span><span class="de">Palabras con varios significados</span></button>
+      <button class="btn-menu" onclick="irA('stats')"><span class="ic">📊</span><span class="ti">Estadísticas</span><span class="de">Progreso y racha</span></button>
+    </div>`;
+}
+
+/* ---- VOCABULARIO ---- */
+function vocab(){
+  if(!usuario){ irA("login"); return; }
+  btnV.classList.remove("oculto");
+  app.innerHTML = `<h2 class="titulo">📚 Mi vocabulario</h2>
+    <p class="sub">${vocabCache.length} palabras · Por defecto y tuyas en un solo lugar.</p>
+    <div class="chips" id="chips"></div>
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem">
+      <button class="btn" style="margin-top:0" onclick="irA('anadir')">➕ Añadir</button>
+      <button class="btn btn-inf" style="margin-top:0" onclick="cargarDatos().then(vocab)">🔄 Refrescar</button>
+    </div>
+    <div class="lista-v" id="lv"></div>`;
+  const ch = document.getElementById("chips");
+  let filtro = "todos";
+  function pintarChips(){
+    ch.innerHTML = "";
+    [{id:"todos",txt:"Todos"},{id:"default",txt:"Por defecto"},{id:"mio",txt:"Mis palabras"},{id:"poli",txt:"🔀 Polisemia"}].forEach(o=>{
+      const b = document.createElement("button");
+      b.className = "chip" + (filtro===o.id?" on":"");
+      b.textContent = o.txt;
+      b.onclick = ()=>{ filtro=o.id; pintarChips(); pintarLista(); };
+      ch.appendChild(b);
+    });
+    Object.keys(CATEGORIAS).forEach(id=>{
+      if(id === "personal") return;
+      const n = vocabCache.filter(v=>v.categoria===id).length;
+      if(!n) return;
+      const b = document.createElement("button");
+      b.className = "chip" + (filtro===id?" on":"");
+      b.textContent = `${CATEGORIAS[id].emoji} ${CATEGORIAS[id].nombre} (${n})`;
+      b.onclick = ()=>{ filtro=id; pintarChips(); pintarLista(); };
+      ch.appendChild(b);
+    });
+  }
+  function pintarLista(){
+    const cont = document.getElementById("lv"); cont.innerHTML = "";
+    let list = vocabCache;
+    if(filtro === "default") list = list.filter(v=>v.user_id===null);
+    else if(filtro === "mio") list = list.filter(v=>v.user_id!==null);
+    else if(filtro === "poli") list = list.filter(v=>v.es_polisemica);
+    else if(filtro !== "todos") list = list.filter(v=>v.categoria === filtro);
+    if(!list.length){ cont.innerHTML = `<div class="vacio">Sin palabras en este filtro.</div>`; return; }
+    list.forEach(v=>{
+      const trans = traduccionesCache[v.id] || {};
+      const badges = Object.keys(IDIOMAS).filter(k=>trans[k]).map(k=>{
+        return `<span class="badge-i" style="background:#e8f0fe;color:#1a56db">${IDIOMAS[k].bandera} ${esc(trans[k].traduccion)}</span>`;
+      }).join(" ");
+      const catL = CATEGORIAS[v.categoria] || {emoji:"📝", nombre:v.categoria||"Personal"};
+      const origen = v.user_id === null ? '<span class="def-tag">Por defecto</span>' : '<span class="mio-tag">Mía</span>';
+      const poli = v.es_polisemica ? '<span class="poli-tag">🔀 Polisemia</span>' : "";
+      const s = srsCache[v.id];
+      const prox = s ? s.proximo_repaso : "nueva";
+      const d = document.createElement("div"); d.className="iv";
+      d.innerHTML = `<div class="par">
+        <span class="cat-tag">${catL.emoji} ${catL.nombre}</span>
+        ${origen} ${poli}
+        <span class="es" style="margin-top:.3rem">${esc(v.palabra)}</span>
+        <span style="color:var(--mu)">→</span> ${badges || "—"}
+        ${v.notas ? `<div style="font-size:.75rem;color:var(--mu);margin-top:.2rem;font-style:italic">${esc(v.notas)}</div>` : ""}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.2rem">
+        <span style="font-size:.7rem;color:var(--mu)">🗓 ${prox}</span>
+        ${v.user_id !== null ? `<button class="bm" onclick="borrarPalabra('${v.id}')">🗑</button>` : ""}
+      </div>`;
+      cont.appendChild(d);
+    });
+  }
+  pintarChips(); pintarLista();
+}
+
+async function borrarPalabra(id){
+  if(!confirm("¿Borrar esta palabra?")) return;
+  const { error } = await supabase.from("vocabulario").delete().eq("id", id).eq("user_id", usuario.id);
+  if(error) return toast("Error: "+error.message,"err");
+  toast("Borrada","ok");
+  await cargarDatos();
+  vocab();
+}
+
+/* ---- AÑADIR ---- */
+function anadir(){
+  if(!usuario){ irA("login"); return; }
+  btnV.classList.remove("oculto");
+  const opts = Object.keys(CATEGORIAS).map(id=>`<option value="${id}">${CATEGORIAS[id].emoji} ${CATEGORIAS[id].nombre}</option>`).join("");
+  app.innerHTML = `<h2 class="titulo">➕ Añadir palabra</h2>
+    <p class="sub">Se comprueba si ya existe (sin importar mayúsculas). Autotraducción a todos los idiomas.</p>
+    <div class="tarjeta" style="min-height:auto">
+      <div class="fg"><label>Español (palabra clave)</label><input id="fEs" placeholder="Ej: like, casa, comer..." style="font-weight:600;font-size:1.05rem"></div>
+      <div class="fg"><label>Categoría (clasificación inteligente)</label><select id="fCat">${opts}</select></div>
+      <div class="fg">
+        <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+          <input type="checkbox" id="fPoli" style="width:auto">
+          <span>🔀 ¿Tiene varios significados? (polisemia)</span>
+        </label>
+      </div>
+      <div class="fg"><label>Notas de aclaración (ej: "Like = gustar (verbo) / como (preposición)")</label><input id="fNotas" placeholder="Aclara los significados..."></div>
+      <button class="btn btn-inf" style="margin-top:0;margin-bottom:.9rem" id="bat" onclick="autoTrad()">🌐 Traducir y rellenar todos</button>
+      <h3 style="font-size:.92rem;margin-bottom:.5rem">Traducciones</h3>
+      <div class="fila">
+        ${Object.keys(IDIOMAS).map(id=>`<div class="fg"><label>${IDIOMAS[id].bandera} ${IDIOMAS[id].nombre}</label><input id="f_${id}" placeholder="${id}..."></div>`).join("")}
+      </div>
+      <button class="btn btn-ok" onclick="guardarPal()">💾 Guardar</button>
+      <button class="btn btn-sec" style="margin-left:.35rem" onclick="limpiarAn()">Limpiar</button>
+    </div>`;
+  document.getElementById("fEs").focus();
+}
+async function autoTrad(){
+  const es = document.getElementById("fEs").value.trim();
+  if(!es) return toast("Escribe la palabra en español","err");
+  const b = document.getElementById("bat");
+  b.disabled = true; b.innerHTML = `<span class="loader"></span>Traduciendo...`;
+  try{
+    const res = await traducirTodos(es);
+    for(const id of Object.keys(IDIOMAS)){
+      const i = document.getElementById("f_"+id);
+      if(i && res[id]) i.value = res[id];
+    }
+    toast("Rellenado en todos los idiomas","ok");
+  }catch(e){ toast("Error al traducir","err"); }
+  b.disabled = false; b.textContent = "🌐 Traducir y rellenar todos";
+}
+function limpiarAn(){
+  document.getElementById("fEs").value = "";
+  document.getElementById("fNotas").value = "";
+  document.getElementById("fPoli").checked = false;
+  Object.keys(IDIOMAS).forEach(id=>{ const e=document.getElementById("f_"+id); if(e) e.value=""; });
+  document.getElementById("fEs").focus();
+}
+async function guardarPal(){
+  const es = document.getElementById("fEs").value.trim();
+  if(!es) return toast("Español obligatorio","err");
+  const cat = document.getElementById("fCat").value;
+  const esPoli = document.getElementById("fPoli").checked;
+  const notas = document.getElementById("fNotas").value.trim();
+  const tr = {};
+  Object.keys(IDIOMAS).forEach(id=>{
+    const v = document.getElementById("f_"+id)?.value.trim();
+    if(v) tr[id] = v;
+  });
+  if(!Object.keys(tr).length) return toast("Al menos una traducción","err");
+  const ok = await guardarPalabraNueva(es, cat, tr, esPoli, notas);
+  if(ok) limpiarAn();
+}
+
+/* ---- REPASO ---- */
+function startRep(filtro){
+  if(!usuario){ irA("login"); return; }
+  btnV.classList.remove("oculto");
+  const pend = pendientesHoy(filtro);
+  if(!pend.length){
+    app.innerHTML = `<div class="tarjeta"><div class="resumen"><div class="ic">✅</div><h2>¡Al día!</h2><p class="sub">No hay palabras pendientes hoy.</p><button class="btn" onclick="irA('menu')">Volver</button></div></div>`;
+    return;
+  }
+  sesion = { tipo:"rep", cola:bar(pend).slice(0,20), pos:0, ac:0, fa:0, ok:false, rev:false };
+  pintarRep();
+}
+function pintarRep(){
+  if(!sesion || sesion.pos >= sesion.cola.length){ finRep(); return; }
+  const v = sesion.cola[sesion.pos];
+  const trans = traduccionesCache[v.id] || {};
+  sesion.ok = false; sesion.rev = false;
+  const pct = Math.round(sesion.pos / sesion.cola.length * 100);
+  const dir = Math.random() < 0.5 ? "es_xx" : "xx_es";
+  let idiomaAleatorio = Object.keys(trans)[0] || "ingles";
+  if(dir === "xx_es"){
+    const disponibles = Object.keys(trans).filter(k=>trans[k]);
+    if(disponibles.length) idiomaAleatorio = disponibles[Math.floor(Math.random()*disponibles.length)];
+  }
+  sesion.dir = dir; sesion.idiomaActual = idiomaAleatorio; sesion.v = v;
+  const pregunta = dir === "es_xx" ? v.palabra : (trans[idiomaAleatorio]?.traduccion || "—");
+  const respuesta = dir === "es_xx" ? (trans[idiomaAleatorio]?.traduccion || "—") : v.palabra;
+  sesion.respuesta = respuesta;
+  const origen = v.user_id === null ? "Por defecto" : "Mía";
+  const poli = v.es_polisemica ? " · 🔀" : "";
+  app.innerHTML = `<div class="tarjeta">
+    <div class="prog"><span>${sesion.pos+1}/${sesion.cola.length}</span><div class="barra-p"><div style="width:${pct}%"></div></div><span>${origen}${poli}</span></div>
+    <div class="preg">
+      <div class="eti">${dir==="es_xx"?"Español → "+IDIOMAS[idiomaAleatorio].nombre:IDIOMAS[idiomaAleatorio].nombre+" → Español"}</div>
+      <div class="pal">${esc(pregunta)}</div>
+      ${v.notas ? `<div class="ora" style="font-size:.8rem">${esc(v.notas)}</div>` : ""}
+    </div>
+    <div id="zona"></div><div id="fb"></div>
+  </div>`;
+  document.getElementById("zona").innerHTML = `<button class="btn" onclick="revelar()">Mostrar respuesta</button>`;
+}
+function revelar(){
+  if(sesion.rev) return; sesion.rev = true;
+  const v = sesion.v;
+  document.getElementById("fb").innerHTML = `<div style="font-size:1.1rem;margin-bottom:.3rem">${esc(sesion.respuesta)}</div>${v.notas?`<div style="font-size:.82rem;font-style:italic;opacity:.85">${esc(v.notas)}</div>`:""}`;
+  document.getElementById("zona").innerHTML = `<div class="cal">
+    <button class="bc q1" onclick="cal(0)"><span>🔴</span>Otra vez</button>
+    <button class="bc q2" onclick="cal(1)"><span>🟡</span>Difícil</button>
+    <button class="bc q3" onclick="cal(2)"><span>🔵</span>Bien</button>
+    <button class="bc q4" onclick="cal(3)"><span>🟢</span>Fácil</button>
+  </div>`;
+}
+async function cal(q){
+  if(!sesion || sesion.ok) return; sesion.ok = true;
+  if(q >= 2) sesion.ac++; else sesion.fa++;
+  await actualizarSRS(sesion.v.id, q);
+  toast(q>=2?"¡Bien!":"Reprogramada", q>=2?"ok":"");
+  setTimeout(()=>{ sesion.pos++; pintarRep(); }, 500);
+}
+function finRep(){
+  const total = sesion.ac + sesion.fa;
+  const pct = total ? Math.round(sesion.ac/total*100) : 0;
+  sesion = null; btnV.classList.remove("oculto");
+  app.innerHTML = `<div class="tarjeta"><div class="resumen"><div class="ic">🎯</div><h2>Repaso listo</h2><div class="pct">${pct}%</div><p class="sub">${total} palabras repasadas.</p>
+    <button class="btn" onclick="irA('repaso')">Más</button><button class="btn btn-sec" onclick="irA('menu')">Menú</button></div></div>`;
+}
+
+/* ---- JUEGO ---- */
+function juego(){
+  if(!usuario){ irA("login"); return; }
+  btnV.classList.remove("oculto");
+  const defs = vocabCache.filter(v=>v.user_id === null);
+  if(defs.length < 4){
+    app.innerHTML = `<div class="tarjeta"><div class="resumen"><div class="ic">🎮</div><h2>Faltan palabras por defecto</h2><p class="sub">Necesitas al menos 4 palabras del sistema. Ejecuta el SQL inicial.</p><button class="btn" onclick="irA('menu')">Volver</button></div></div>`;
+    return;
+  }
+  sesion = { tipo:"juego", cola:bar(defs).slice(0,15), pos:0, ac:0, fa:0, ok:false };
+  pintarJuego();
+}
+function pintarJuego(){
+  if(!sesion || sesion.pos >= sesion.cola.length){ finJuego(); return; }
+  const v = sesion.cola[sesion.pos];
+  const trans = traduccionesCache[v.id] || {};
+  const idiomasDisp = Object.keys(trans).filter(k=>trans[k]);
+  if(!idiomasDisp.length){ sesion.pos++; return pintarJuego(); }
+  const idioma = idiomasDisp[Math.floor(Math.random()*idiomasDisp.length)];
+  const correcta = trans[idioma].traduccion;
+  const otros = vocabCache.filter(o=>o.id !== v.id && o.user_id === null && traduccionesCache[o.id]?.[idioma]);
+  const distractores = bar(otros).slice(0,3).map(o=>traduccionesCache[o.id][idioma].traduccion);
+  const opciones = bar([correcta, ...distractores]);
+  sesion.ok = false; sesion.correcta = correcta;
+  const pct = Math.round(sesion.pos / sesion.cola.length * 100);
+  app.innerHTML = `<div class="juego-box">
+      <h2>🎮 Acierta la traducción</h2>
+      <p>Puntuación: ${sesion.ac} aciertos / ${sesion.pos} intentos</p>
+    </div>
+    <div class="tarjeta">
+      <div class="prog"><span>${sesion.pos+1}/${sesion.cola.length}</span><div class="barra-p"><div style="width:${pct}%"></div></div><span>🎮</span></div>
+      <div class="preg">
+        <div class="eti">¿Cómo se dice en ${IDIOMAS[idioma].nombre}?</div>
+        <div class="pal">${esc(v.palabra)}</div>
+      </div>
+      <div class="ops" style="grid-template-columns:1fr">
+        ${opciones.map(op=>`<button class="op" data-v="${esc(op)}" onclick="respJuego(this,'${ea(op)}')">${esc(op)}</button>`).join("")}
+      </div>
+    </div>`;
+}
+async function respJuego(btn, elegido){
+  if(sesion.ok) return; sesion.ok = true;
+  const ok = elegido === sesion.correcta;
+  if(ok){ sesion.ac++; local.xp += 15; guardarLocal(); }
+  else sesion.fa++;
+  document.querySelectorAll(".op").forEach(b=>{
+    b.disabled = true;
+    if(b.dataset.v === sesion.correcta) b.classList.add("ok");
+    if(b === btn && !ok) b.classList.add("mal");
+  });
+  const v = sesion.cola[sesion.pos];
+  await actualizarSRS(v.id, ok ? 3 : 1);
+  setTimeout(()=>{ sesion.pos++; pintarJuego(); }, 900);
+}
+function finJuego(){
+  const total = sesion.ac + sesion.fa;
+  const pct = total ? Math.round(sesion.ac/total*100) : 0;
+  sesion = null; btnV.classList.remove("oculto");
+  app.innerHTML = `<div class="tarjeta"><div class="resumen"><div class="ic">🎮</div><h2>¡Fin del juego!</h2><div class="pct">${pct}%</div><p class="sub">${total} preguntas.</p>
+    <button class="btn" onclick="irA('juego')">Jugar otra</button><button class="btn btn-sec" onclick="irA('menu')">Menú</button></div></div>`;
+}
+
+/* ---- POLISEMIA ---- */
+function polisemia(){
+  if(!usuario){ irA("login"); return; }
+  btnV.classList.remove("oculto");
+  const poli = vocabCache.filter(v=>v.es_polisemica);
+  app.innerHTML = `<h2 class="titulo">🔀 Palabras con varios significados</h2>
+    <p class="sub">Palabras como "like" o "por" que cambian según el contexto.</p>
+    ${!poli.length ? `<div class="vacio">Aún no has marcado palabras polisémicas.<br>Añade una y marca la casilla "¿Tiene varios significados?".</div>` :
+      `<div class="lista-v">${poli.map(v=>{
+        const trans = traduccionesCache[v.id] || {};
+        const badges = Object.keys(IDIOMAS).filter(k=>trans[k]).map(k=>`<span class="badge-i" style="background:#fef3c7;color:#b45309">${IDIOMAS[k].bandera} ${esc(trans[k].traduccion)}</span>`).join(" ");
+        return `<div class="iv"><div class="par"><span class="poli-tag">🔀</span><span class="es">${esc(v.palabra)}</span> → ${badges}
+          ${v.notas?`<div style="font-size:.78rem;color:var(--mu);margin-top:.3rem;font-style:italic">${esc(v.notas)}</div>`:""}</div></div>`;
+      }).join("")}</div>`
+    }
+    <button class="btn btn-sec" style="margin-top:1rem" onclick="irA('anadir')">➕ Añadir polisémica</button>`;
+}
+
+/* ---- STATS ---- */
+function stats(){
+  if(!usuario){ irA("login"); return; }
+  btnV.classList.remove("oculto");
+  const def = vocabCache.filter(v=>v.user_id===null).length;
+  const mio = vocabCache.filter(v=>v.user_id!==null).length;
+  const poli = vocabCache.filter(v=>v.es_polisemica).length;
+  const dom = vocabCache.filter(v=>{ const s=srsCache[v.id]; return s && s.intervalo >= 21; }).length;
+  const apr = vocabCache.filter(v=>{ const s=srsCache[v.id]; return s && s.repeticiones > 0 && s.intervalo < 21; }).length;
+  const repHoy = local.hist[hoy()] || 0;
+  app.innerHTML = `<h2 class="titulo">📊 Estadísticas</h2>
+    <div class="sg">
+      <div class="sc"><div class="n">${local.xp}</div><div class="l">XP</div></div>
+      <div class="sc"><div class="n">${local.racha}</div><div class="l">Racha</div></div>
+      <div class="sc"><div class="n">${repHoy}</div><div class="l">Hoy</div></div>
+      <div class="sc"><div class="n">${vocabCache.length}</div><div class="l">Palabras</div></div>
+      <div class="sc"><div class="n">${def}</div><div class="l">Por defecto</div></div>
+      <div class="sc"><div class="n">${mio}</div><div class="l">Tuyas</div></div>
+      <div class="sc"><div class="n">${poli}</div><div class="l">Polisémicas</div></div>
+      <div class="sc"><div class="n">${dom}</div><div class="l">Dominadas</div></div>
+      <div class="sc"><div class="n">${apr}</div><div class="l">Aprendiendo</div></div>
+    </div>
+    <div class="tarjeta" style="min-height:auto">
+      <h3 style="margin-bottom:.6rem">Por categoría</h3>
+      ${Object.keys(CATEGORIAS).filter(c=>c!=="personal").map(c=>{
+        const n = vocabCache.filter(v=>v.categoria===c).length;
+        if(!n) return "";
+        return barra(`${CATEGORIAS[c].emoji} ${CATEGORIAS[c].nombre}`, n, vocabCache.length, "#6c5ce7");
+      }).join("")}
+      <p style="margin-top:.9rem;font-size:.78rem;color:var(--mu)">Datos sincronizados en Supabase.</p>
+      <button class="btn btn-err" style="margin-top:1rem" onclick="reiniciarSRS()">🗑 Reiniciar SRS</button>
+    </div>`;
+}
+function barra(lab, v, tot, col){
+  const pct = tot ? Math.round(v/tot*100) : 0;
+  return `<div style="margin-bottom:.5rem"><div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:.2rem"><span>${lab}</span><span><strong>${v}</strong>/${tot} (${pct}%)</span></div><div class="barra-p" style="height:8px"><div style="width:${pct}%;background:${col}"></div></div></div>`;
+}
+async function reiniciarSRS(){
+  if(!confirm("¿Borrar todo el progreso SRS?")) return;
+  if(!confirm("Última confirmación.")) return;
+  const { error } = await supabase.from("repaso_srs").delete().eq("user_id", usuario.id);
+  if(error) return toast("Error: "+error.message,"err");
+  srsCache = {}; local.xp = 0; local.racha = 0; local.hist = {}; guardarLocal();
+  toast("SRS reiniciado","ok");
+  await cargarDatos();
+  stats();
+}
+
+/* ---- UTILS ---- */
+function bar(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function ea(s){ return esc(s).replace(/'/g,"&#39;"); }
+
+/* ---- PARCHE ANTI-PANTALLA-BLANCA ---- */
+(function(){
+  setTimeout(()=>{
+    const appEl = document.getElementById("app");
+    if(appEl && appEl.innerHTML.trim() === ""){
+      let motivo = "Desconocido";
+      if(!CONFIG_OK) motivo = "Configuración incompleta: " + CONFIG_ISSUES.join(" · ");
+      else if(sdkError) motivo = sdkError;
+      else if(!usuario) motivo = "No hay sesión iniciada y la vista no cargó.";
+      appEl.innerHTML = `<div class="login-box">
+        <h2>⚠️ Algo falló al cargar</h2>
+        <p>Abre la consola del navegador (F12 → Console) para ver el error exacto.</p>
+        <div class="config-alert"><strong>Motivo detectado:</strong><br>${esc(motivo)}</div>
+        <div class="hint" style="font-size:.8rem">
+          <strong>URL:</strong> ${esc(SUPABASE_URL)}<br>
+          <strong>Clave anon:</strong> ${SUPABASE_ANON_KEY.startsWith("eyJ") ? "✓ empieza bien" : "✗ no empieza por eyJ"}<br>
+          <strong>Longitud:</strong> ${SUPABASE_ANON_KEY.length} caracteres<br>
+          <strong>Partes (puntos):</strong> ${SUPABASE_ANON_KEY.split(".").length}
+        </div>
+        <button class="btn" onclick="location.reload()">Recargar</button>
+      </div>`;
+    }
+  }, 800);
+  window.addEventListener("error", e=>console.error("[LinguaPro error]", e.error || e.message));
+  window.addEventListener("unhandledrejection", e=>console.error("[LinguaPro promesa]", e.reason));
+})();
+
+/* ---- INICIO ---- */
+if(CONFIG_OK && supabase){ recuperarSesion(); }
+else { irA("login"); }
+</script>
+</body>
+</html>
